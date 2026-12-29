@@ -6,6 +6,7 @@
 #include "session.h"
 
 #include <iostream>
+#include <string>
 
 ReactorSimulator::ReactorSimulator(Difficulty diff)
     : state(diff)
@@ -54,4 +55,9 @@ void ReactorSimulator::run() {
     std::cout << "\n" << Color::MAGENTA << Color::BOLD
               << "Reactor simulation ended. Stay radioactive! \xe2\x98\xa2\xef\xb8\x8f\n"
               << Color::RESET;
+
+    // A launcher takes the screen back at once, so leave time to read the results
+    std::cout << Color::DIM << "Press Enter to leave..." << Color::RESET;
+    std::string dummy;
+    std::getline(std::cin, dummy);
 }
