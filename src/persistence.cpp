@@ -1,7 +1,6 @@
 #include "persistence.h"
 
 #include <cmath>
-#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -13,6 +12,8 @@
 #include <vector>
 
 namespace {
+
+namespace fs = std::filesystem;
 
 const char* const SAVE_HEADER = "REACTOR_SAVE v2";
 constexpr int INT_LO = std::numeric_limits<int>::min();
@@ -219,34 +220,83 @@ bool parseLogEntry(const std::string& value, LogEntry& entry) {
     return true;
 }
 
+fs::path setting(const char* name) {
+#ifdef _WIN32
+    // Folder names outside the system's code page only survive as wide text
+    std::wstring wide(name, name + std::char_traits<char>::length(name));
+    const wchar_t* value = _wgetenv(wide.c_str());
+#else
+    const char* value = std::getenv(name);
+#endif
+    return value ? fs::path(value) : fs::path();
+}
+
+// Upstream keeps its files in the data folder. The first time, take over what
+// is there; the originals stay
+void copyOldFiles(const fs::path& dir) {
+    fs::path old = setting("XDG_DATA_HOME");
+    if (!old.is_absolute()) {
+        old = setting("HOME");
+        if (old.empty()) return;
+        old = old / ".local" / "share";
+    }
+    old /= "reactor-sim";
+    std::error_code ec;
+    if (old == dir || !fs::is_directory(old, ec)) return;
+    for (const char* name : {"save", "achievements", "highscore_Easy", "highscore_Normal",
+                             "highscore_Hard", "highscore_Nightmare"}) {
+        fs::copy_file(old / name, dir / name, ec);
+    }
+}
+
+fs::path dataFile(const std::string& fileName) {
+    fs::path dir = setting("XDG_STATE_HOME");
+#ifdef _WIN32
+    if (!dir.is_absolute()) dir = setting("LOCALAPPDATA");
+#else
+    if (!dir.is_absolute()) {
+        dir = setting("HOME");
+        if (!dir.empty()) dir = dir / ".local" / "state";
+    }
+#endif
+    dir /= dir.empty() ? ".reactor-sim" : "reactor-sim";
+    std::error_code ec;
+    if (fs::create_directories(dir, ec)) copyOldFiles(dir);  // a failure surfaces as a write error later
+    return dir / fileName;
+}
+
 // Write to <path>.tmp and rename over the target, so a crash mid-write
 // never leaves a truncated file behind.
-bool writeFileAtomic(const std::string& path, const std::string& content, std::string& err) {
-    std::string tmp = path + ".tmp";
+bool writeFileAtomic(const fs::path& path, const std::string& content, std::string& err) {
+    fs::path tmp = path;
+    tmp += ".tmp";
+    std::error_code ec;
     {
         std::ofstream file(tmp, std::ios::binary | std::ios::trunc);
         if (!file) {
-            err = "cannot open " + tmp + " for writing";
+            err = "cannot open " + tmp.u8string() + " for writing";
             return false;
         }
         file << content;
         file.flush();
         if (!file) {
-            err = "write to " + tmp + " failed";
+            err = "write to " + tmp.u8string() + " failed";
             file.close();
-            std::remove(tmp.c_str());
+            fs::remove(tmp, ec);
             return false;
         }
     }
-    if (std::rename(tmp.c_str(), path.c_str()) != 0) {
-        err = "cannot replace " + path;
-        std::remove(tmp.c_str());
+    // unlike std::rename, this also replaces a file on Windows
+    fs::rename(tmp, path, ec);
+    if (ec) {
+        err = "cannot replace " + path.u8string();
+        fs::remove(tmp, ec);
         return false;
     }
     return true;
 }
 
-bool readFile(const std::string& path, std::string& out) {
+bool readFile(const fs::path& path, std::string& out) {
     std::ifstream file(path, std::ios::binary);
     if (!file) return false;
     std::ostringstream ss;
@@ -258,20 +308,7 @@ bool readFile(const std::string& path, std::string& out) {
 } // namespace
 
 std::string PersistenceSystem::dataPath(const std::string& fileName) {
-    namespace fs = std::filesystem;
-    fs::path dir;
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    const char* home = std::getenv("HOME");
-    if (xdg && *xdg == '/') {
-        dir = fs::path(xdg) / "reactor-sim";
-    } else if (home && *home) {
-        dir = fs::path(home) / ".local" / "share" / "reactor-sim";
-    } else {
-        dir = ".reactor-sim";
-    }
-    std::error_code ec;
-    fs::create_directories(dir, ec);  // a failure surfaces as a write error later
-    return (dir / fileName).string();
+    return dataFile(fileName).u8string();
 }
 
 std::string PersistenceSystem::serialize(const ReactorState& state) {
@@ -385,14 +422,14 @@ bool PersistenceSystem::deserialize(const std::string& text, ReactorState& state
 }
 
 bool PersistenceSystem::saveGame(const ReactorState& state, std::string& err) {
-    return writeFileAtomic(dataPath(RC::SAVE_FILE), serialize(state), err);
+    return writeFileAtomic(dataFile(RC::SAVE_FILE), serialize(state), err);
 }
 
 bool PersistenceSystem::loadGame(ReactorState& state, std::string& err) {
-    std::string path = dataPath(RC::SAVE_FILE);
+    fs::path path = dataFile(RC::SAVE_FILE);
     std::string text;
     if (!readFile(path, text)) {
-        err = "no save file found at " + path;
+        err = "no save file found at " + path.u8string();
         return false;
     }
     if (!deserialize(text, state, err)) return false;
@@ -402,13 +439,14 @@ bool PersistenceSystem::loadGame(ReactorState& state, std::string& err) {
 }
 
 void PersistenceSystem::deleteSave() {
-    std::remove(dataPath(RC::SAVE_FILE).c_str());
+    std::error_code ec;
+    fs::remove(dataFile(RC::SAVE_FILE), ec);
 }
 
 void PersistenceSystem::loadHighScore(ReactorState& state) {
     state.highScore = 0;
     std::string text;
-    if (!readFile(dataPath(std::string(RC::HIGH_SCORE_FILE) + "_" + state.currentDifficulty.name), text)) return;
+    if (!readFile(dataFile(std::string(RC::HIGH_SCORE_FILE) + "_" + state.currentDifficulty.name), text)) return;
     std::istringstream in(text);
     int value = 0;
     if (in >> value && value > 0) state.highScore = value;
@@ -417,13 +455,13 @@ void PersistenceSystem::loadHighScore(ReactorState& state) {
 void PersistenceSystem::saveHighScore(const ReactorState& state) {
     if (state.score <= state.highScore) return;
     std::string err;
-    writeFileAtomic(dataPath(std::string(RC::HIGH_SCORE_FILE) + "_" + state.currentDifficulty.name),
+    writeFileAtomic(dataFile(std::string(RC::HIGH_SCORE_FILE) + "_" + state.currentDifficulty.name),
                     std::to_string(state.score) + "\n", err);
 }
 
 void PersistenceSystem::loadAchievements(ReactorState& state) {
     std::string text;
-    if (!readFile(dataPath(RC::ACHIEVEMENTS_FILE), text)) return;
+    if (!readFile(dataFile(RC::ACHIEVEMENTS_FILE), text)) return;
     std::istringstream in(text);
     int achievementId;
     while (in >> achievementId) {
@@ -439,5 +477,5 @@ void PersistenceSystem::saveAchievements(const ReactorState& state) {
         out << static_cast<int>(ach) << "\n";
     }
     std::string err;
-    writeFileAtomic(dataPath(RC::ACHIEVEMENTS_FILE), out.str(), err);
+    writeFileAtomic(dataFile(RC::ACHIEVEMENTS_FILE), out.str(), err);
 }

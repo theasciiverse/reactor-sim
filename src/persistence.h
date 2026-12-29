@@ -21,6 +21,7 @@ public:
     static void loadAchievements(ReactorState& state);
     static void saveAchievements(const ReactorState& state);
 
-    // $XDG_DATA_HOME/reactor-sim, else ~/.local/share/reactor-sim, else ./.reactor-sim
+    // $XDG_STATE_HOME/reactor-sim, else ~/.local/state/reactor-sim (on Windows
+    // %LOCALAPPDATA%\\reactor-sim), else ./.reactor-sim
     static std::string dataPath(const std::string& fileName);
 };

@@ -115,9 +115,9 @@ TEST_CASE("unknown keys and comments are tolerated") {
 }
 
 TEST_CASE("saveGame and loadGame use the data directory") {
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    REQUIRE(xdg != nullptr);
-    CHECK(PersistenceSystem::dataPath("save").rfind(xdg, 0) == 0);
+    const char* base = std::getenv("XDG_STATE_HOME");
+    REQUIRE(base != nullptr);
+    CHECK(PersistenceSystem::dataPath("save").rfind(base, 0) == 0);
 
     ReactorState original = playedState();
     std::string err;
