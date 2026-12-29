@@ -31,6 +31,8 @@ upstream's.
   again; it used to start a Normal game, `q` included. `q` leaves, Enter is Normal.
 - **Wrong commands** (`src/input.cpp`): arrow keys and other control codes in an
   unknown command are not sent back to the screen, where they moved the cursor.
+- **Leaving** (`src/input.cpp`, `src/reactor_state.h`): `q` asks first when turns were
+  played since the last save: quit, save and quit, or go on.
 - **The end** (`src/reactor.cpp`): the results wait for Enter, because a launcher
   takes the screen back at once.
 - **Session log** (`src/session.cpp`, `src/session.h`, new): `LOG_LEVEL=info reactor

@@ -31,4 +31,7 @@ public:
     // Apply one command to the state. No console I/O: feedback goes to
     // state.messages and view commands come back as SHOW_* results.
     static InputResult applyCommand(ReactorState& state, const std::string& rawInput);
+
+    // What an answer to "quit without saving?" means; nullopt asks again
+    static std::optional<InputResult> answerQuit(ReactorState& state, const std::string& answer);
 };

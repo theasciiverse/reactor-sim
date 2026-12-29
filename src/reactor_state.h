@@ -213,6 +213,10 @@ struct ReactorState {
           soundEnabled(true),
           paused(false) {}
 
+    // The turn of the last save or load; a new game has nothing to lose yet
+    int savedTurn = 0;
+    bool unsaved() const { return turns != savedTurn; }
+
     // Message helpers
     void addMessage(const std::string& text) {
         messages.emplace_back(text);

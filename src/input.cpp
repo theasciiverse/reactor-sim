@@ -54,6 +54,7 @@ InputResult InputHandler::applyCommand(ReactorState& state, const std::string& r
     if (input == "save" || input == "s") {
         std::string err;
         if (PersistenceSystem::saveGame(state, err)) {
+            state.savedTurn = state.turns;
             std::string msg = colored(Color::GREEN, "\xf0\x9f\x92\xbe Game saved successfully!");
             if (state.soundEnabled) state.addSoundMessage(msg);
             else state.addMessage(msg);
@@ -138,6 +139,7 @@ InputResult InputHandler::applyCommand(ReactorState& state, const std::string& r
     if (input == "load" || input == "l") {
         std::string err;
         if (PersistenceSystem::loadGame(state, err)) {
+            state.savedTurn = state.turns;
             std::string msg = colored(Color::GREEN, "\xf0\x9f\x92\xbe Game loaded successfully!");
             if (state.soundEnabled) state.addSoundMessage(msg);
             else state.addMessage(msg);
@@ -164,6 +166,32 @@ InputResult InputHandler::applyCommand(ReactorState& state, const std::string& r
     return InputResult::ADVANCE_TURN;
 }
 
+std::optional<InputResult> InputHandler::answerQuit(ReactorState& state, const std::string& answer) {
+    std::string input = normalizeCommand(answer);
+    if (input == "y" || input == "yes") return InputResult::QUIT;
+    if (input.empty() || input == "n" || input == "no") return InputResult::CONTINUE;
+    if (input == "s" || input == "save") {
+        applyCommand(state, "save");
+        return state.unsaved() ? InputResult::CONTINUE : InputResult::QUIT;
+    }
+    return std::nullopt;
+}
+
+namespace {
+
+InputResult askQuit(ReactorState& state) {
+    while (true) {
+        std::cout << Color::YELLOW << "\nThis game is not saved. Quit anyway?" << Color::DIM
+                  << " [y = quit, s = save and quit, Enter = go on]: " << Color::RESET;
+        std::string answer;
+        if (!std::getline(std::cin, answer)) return InputResult::QUIT;
+        Session::input(answer);
+        if (auto result = InputHandler::answerQuit(state, answer)) return *result;
+    }
+}
+
+} // namespace
+
 InputResult InputHandler::handleInput(ReactorState& state) {
     std::cout << Color::GREEN << "\nControl rods (0-100%, now "
               << static_cast<int>(std::lround(state.controlRods * 100)) << "%, target "
@@ -177,6 +205,7 @@ InputResult InputHandler::handleInput(ReactorState& state) {
 
     Session::input(raw);
     InputResult result = applyCommand(state, raw);
+    if (result == InputResult::QUIT && state.unsaved()) result = askQuit(state);
     Renderer::drainMessages(state);
 
     switch (result) {

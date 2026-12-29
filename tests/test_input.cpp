@@ -104,3 +104,22 @@ TEST_CASE("coolant refill costs a turn and points") {
     CHECK(s.coolant > 30.0);
     CHECK(s.score < 500);
 }
+
+TEST_CASE("quitting asks only when turns would be lost") {
+    ReactorState s = makeState();
+    CHECK_FALSE(s.unsaved());
+    s.turns = 5;
+    CHECK(s.unsaved());
+    CHECK(InputHandler::answerQuit(s, "y") == InputResult::QUIT);
+    CHECK(InputHandler::answerQuit(s, "") == InputResult::CONTINUE);
+    CHECK(InputHandler::answerQuit(s, "No") == InputResult::CONTINUE);
+    CHECK_FALSE(InputHandler::answerQuit(s, "q").has_value());
+    CHECK(s.unsaved());
+    CHECK(InputHandler::answerQuit(s, "S") == InputResult::QUIT);
+    CHECK_FALSE(s.unsaved());
+    s.turns = 9;
+    CHECK(s.unsaved());
+    InputHandler::applyCommand(s, "load");
+    CHECK(s.turns == 5);
+    CHECK_FALSE(s.unsaved());
+}

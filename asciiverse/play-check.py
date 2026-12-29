@@ -16,6 +16,7 @@ from plant import WINDOWS, Game, order
 sys.stdout.reconfigure(line_buffering=True, encoding="utf-8")
 program = os.path.abspath(sys.argv[1])
 MORE, GO, LEAVE = "for more...", "to continue...", "to leave..."
+ASK = "Enter = go on]:"
 
 
 def begin(home, level, cols=100, rows=30, **more):
@@ -92,7 +93,13 @@ assert game.shows("Game loaded successfully!"), game.lines()
 assert game.shows(f"TURN:{saved['turn']:4.0f}"), game.lines()
 game.send("")
 assert game.state()["turn"] == saved["turn"] + 1
-game.send("q", LEAVE)
+game.send("q", ASK)
+assert game.shows("This game is not saved."), game.lines()
+game.send("what", ASK)
+game.send("")  # go on
+game.send("save")
+saved = game.state()
+game.send("q", LEAVE)  # nothing to lose, so no question
 assert game.shows("FINAL RESULTS") and game.shows("NEW HIGH SCORE!")
 best = game.state()["score"]
 game.leaves("")

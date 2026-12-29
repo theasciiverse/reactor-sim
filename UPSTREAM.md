@@ -15,7 +15,7 @@ Nothing has been sent; David decides.
 6. Windows: `std::rename` doesn't replace a file, `HOME` is often missing, the
    console needs UTF-8 and ANSI codes switched on, `tests/test_main.cpp` needs
    `_putenv_s`.
-7. Not changed here: `q` quits without asking, also when the game isn't saved.
+7. `q` quits without asking, also when the game isn't saved.
 8. Not changed here: a rod setting out of range is taken as the nearest end, so
    `-20` pulls the rods all the way out.
 9. Not changed here: a score equal to the old one says NEW HIGH SCORE!.
