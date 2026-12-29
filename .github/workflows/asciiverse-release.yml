@@ -9,7 +9,7 @@
 # builds are crossed on Linux. To try the builds without a release:
 #   gh workflow run asciiverse-release.yml -f tag=asciiverse
 
-# Started from the asciiverse branch.
+# Kept on the asciiverse branch, where they are started from.
 
 name: asciiverse-release
 
