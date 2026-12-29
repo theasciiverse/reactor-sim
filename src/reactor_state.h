@@ -2,6 +2,7 @@
 
 #include "types.h"
 #include "constants.h"
+#include "session.h"
 
 #include <vector>
 #include <set>
@@ -233,6 +234,7 @@ struct ReactorState {
     void addLogEntry(const std::string& type, const std::string& message) {
         LogEntry entry{turns, type, message};
         operatorLog.push_back(entry);
+        Session::event(turns, type, message);
         if (static_cast<int>(operatorLog.size()) > RC::MAX_LOG_ENTRIES) {
             operatorLog.erase(operatorLog.begin());
         }

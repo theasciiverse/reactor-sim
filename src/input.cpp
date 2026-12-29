@@ -3,6 +3,7 @@
 #include "emergency.h"
 #include "safety.h"
 #include "persistence.h"
+#include "session.h"
 
 #include <iostream>
 #include <string>
@@ -171,6 +172,7 @@ InputResult InputHandler::handleInput(ReactorState& state) {
         return InputResult::QUIT;
     }
 
+    Session::input(raw);
     InputResult result = applyCommand(state, raw);
     Renderer::drainMessages(state);
 

@@ -3,6 +3,7 @@
 #include "input.h"
 #include "physics.h"
 #include "persistence.h"
+#include "session.h"
 
 #include <iostream>
 
@@ -14,6 +15,7 @@ ReactorSimulator::ReactorSimulator(Difficulty diff)
 }
 
 void ReactorSimulator::run() {
+    Session::state("start", state);
     Renderer::displayBanner(state);
 
     while (!state.gameOver) {
@@ -25,14 +27,19 @@ void ReactorSimulator::run() {
         InputResult result = InputHandler::handleInput(state);
 
         if (result == InputResult::QUIT) break;
-        if (result == InputResult::CONTINUE) continue;
+        if (result == InputResult::CONTINUE) {
+            Session::state("turn", state);
+            continue;
+        }
 
         if (CorePhysics::advanceTurn(state)) {
             PersistenceSystem::saveAchievements(state);
         }
+        Session::state("turn", state);
         Renderer::drainMessages(state);
     }
 
+    Session::state("end", state);
     if (state.gameOver) {
         std::cout << "\n" << Color::BG_RED << Color::WHITE << Color::BOLD
                   << " GAME OVER: " << state.gameOverReason << " " << Color::RESET << "\n";
