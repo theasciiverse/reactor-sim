@@ -25,7 +25,9 @@ double seconds() {
 } // namespace
 
 void Session::event(int turn, const std::string& type, const std::string& message) {
-    if (level() >= 1) std::fprintf(stderr, "%.2f %s turn=%d %s\n", seconds(), type.c_str(), turn, message.c_str());
+    if (level() < 1) return;
+    std::fprintf(stderr, "%.2f %s turn=%d %s\n", seconds(), type.c_str(), turn, message.c_str());
+    std::fflush(stderr);  // some Windows builds hold it back when it goes to a file
 }
 
 void Session::input(const std::string& raw) {
@@ -33,6 +35,7 @@ void Session::input(const std::string& raw) {
     std::string clean;
     for (unsigned char c : raw) clean += c < 0x20 || c == 0x7f ? '?' : static_cast<char>(c);
     std::fprintf(stderr, "%.2f input \"%s\"\n", seconds(), clean.c_str());
+    std::fflush(stderr);
 }
 
 void Session::state(const char* what, const ReactorState& s) {
@@ -46,4 +49,5 @@ void Session::state(const char* what, const ReactorState& s) {
         s.gridDemand, s.dieselFuel, s.dieselRunning ? 1 : 0, s.turbineOnline ? 1 : 0, s.eccsAvailable ? 1 : 0,
         s.containmentIntegrity, s.running ? 1 : 0, s.paused ? 1 : 0, s.scramCount,
         static_cast<int>(s.unlockedAchievements.size()), s.gameOverReason.c_str());
+    std::fflush(stderr);
 }
