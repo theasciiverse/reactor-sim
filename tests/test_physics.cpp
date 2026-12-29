@@ -1,6 +1,8 @@
 #include "doctest.h"
 #include "test_helpers.h"
 
+#include "weather.h"
+
 #include "physics.h"
 #include "turbine.h"
 
@@ -168,4 +170,16 @@ TEST_CASE("the generator can reach the Electrician threshold on Normal") {
     DifficultySettings normal = getDifficultySettings(Difficulty::NORMAL);
     // Demand peaks at 1000 MW; rated output must make high-demand turns winnable
     CHECK(TurbineSystem::maxOutput(normal) > 900.0);
+}
+
+TEST_CASE("a diesel started by a storm stops by itself again") {
+    ReactorState s = makeState();
+    s.currentWeather = Weather::STORM;
+    for (int i = 0; i < 5000 && !s.dieselRunning; ++i) {
+        s.weatherDuration = 10;
+        WeatherSystem::update(s);
+    }
+    REQUIRE(s.dieselRunning);
+    CorePhysics::update(s);  // the turbine powers the pumps all along
+    CHECK_FALSE(s.dieselRunning);
 }

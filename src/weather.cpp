@@ -68,6 +68,7 @@ void WeatherSystem::update(ReactorState& state) {
                     state.addMessage(oss.str());
                     if (!state.dieselRunning && state.dieselAutoStart && state.dieselFuel > 0) {
                         state.dieselRunning = true;
+                        state.dieselStartedByAuto = true;  // so that it also stops by itself
                         std::ostringstream oss2;
                         oss2 << Color::GREEN << "   Diesel generator auto-started." << Color::RESET << "\n";
                         state.addMessage(oss2.str());
