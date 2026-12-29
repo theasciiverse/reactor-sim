@@ -149,6 +149,9 @@ InputResult InputHandler::applyCommand(ReactorState& state, const std::string& r
 
     std::optional<double> target = parseRodPercent(input);
     if (!target) {
+        // Arrow keys and the like arrive as control codes; don't send them back to the screen
+        input.erase(std::remove_if(input.begin(), input.end(),
+                                   [](unsigned char c) { return c < 0x20 || c == 0x7f; }), input.end());
         state.addMessage(colored(Color::YELLOW, "Unknown command '" + input + "'. Type 'h' for help."));
         return InputResult::CONTINUE;
     }

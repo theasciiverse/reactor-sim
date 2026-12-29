@@ -85,6 +85,13 @@ TEST_CASE("a tall page is cut at a section, a short one is not") {
     CHECK(lines(text.substr(0, Screen::pageBreak(text, 3))).size() == 3);
 }
 
+TEST_CASE("control codes in a mistyped command are not echoed") {
+    ReactorState s = makeState();
+    CHECK(InputHandler::applyCommand(s, "\033[A") == InputResult::CONTINUE);
+    REQUIRE(s.messages.size() == 1);
+    CHECK(s.messages[0].text.find("'[a'") != std::string::npos);
+}
+
 TEST_CASE("blank lines give way when a turn is too long for the window") {
     std::string text = "\na\n\nb\n\nprompt: ";
     CHECK(Screen::squeeze(text, 6) == text);
