@@ -1,4 +1,5 @@
 #include "reactor.h"
+#include "screen.h"
 
 #include <iostream>
 #include <string>
@@ -41,8 +42,10 @@ Difficulty selectDifficulty() {
 }
 
 int main() {
+    Screen::install();
     Difficulty diff = selectDifficulty();
     ReactorSimulator simulator(diff);
     simulator.run();
+    Screen::restore();
     return 0;
 }

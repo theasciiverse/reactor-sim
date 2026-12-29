@@ -1,5 +1,6 @@
 #include "renderer.h"
 #include "turbine.h"
+#include "screen.h"
 
 #include <iostream>
 #include <iomanip>
@@ -38,10 +39,11 @@ void Renderer::printBar(const std::string& label, double value, double max, int 
     else if (label == "Pressure") std::cout << " bar";
     else if (label == "Radiation") std::cout << " mSv/h";
     else if (label == "Output") std::cout << " MW";
-    std::cout << "\n";
+    std::cout << std::right << "\n";
 }
 
 void Renderer::displayDashboard(const ReactorState& state) {
+    Screen::keepWhole();
     WeatherInfo weatherInfo = getWeatherInfo(state.currentWeather);
     std::cout << "\n" << Color::BOLD << Color::CYAN
               << "\xe2\x95\x94\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x97"
@@ -427,7 +429,7 @@ void Renderer::displayFinalScore(ReactorState& state) {
     std::cout << Color::CYAN << "\xe2\x95\x91 " << Color::RESET << "Final Score: "
               << std::setw(37) << state.score << Color::CYAN << " \xe2\x95\x91" << Color::RESET << "\n";
     std::cout << Color::CYAN << "\xe2\x95\x91 " << Color::RESET << "High Score (" << state.currentDifficulty.name << "): "
-              << std::setw(33 - static_cast<int>(state.currentDifficulty.name.length())) << state.highScore
+              << std::setw(35 - static_cast<int>(state.currentDifficulty.name.length())) << state.highScore
               << Color::CYAN << " \xe2\x95\x91" << Color::RESET << "\n";
 
     if (!state.sessionAchievements.empty()) {
