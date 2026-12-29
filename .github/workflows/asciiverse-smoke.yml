@@ -12,9 +12,12 @@ on:
       tag:
         description: "release to test"
         required: true
+      run:
+        description: "or the number of a build run, to test its archives before the release"
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   smoke:
@@ -50,8 +53,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          RUN: ${{ inputs.run }}
         run: |
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D dist
+          if [ -n "$RUN" ]; then
+            gh run download "$RUN" -R "$GITHUB_REPOSITORY" -D parts
+            mkdir -p dist
+            mv parts/*/* dist/
+          else
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D dist
+          fi
           curl -fsSL -o smoke.py https://raw.githubusercontent.com/theasciiverse/hub/HEAD/tools/smoke.py
           python asciiverse/smoke-local.py asciiverse/reactor-sim.toml dist smoke.py
 
