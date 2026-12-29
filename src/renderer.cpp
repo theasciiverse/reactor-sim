@@ -516,8 +516,8 @@ void Renderer::displayBanner(const ReactorState& state) {
 void Renderer::drainMessages(ReactorState& state) {
     for (const auto& msg : state.messages) {
         std::cout << msg.text;
-        if (msg.triggerSound) Sound::beep();
-        if (msg.triggerAlert) Sound::alert();
+        if (msg.triggerSound && state.soundEnabled) Sound::beep();
+        if (msg.triggerAlert && state.soundEnabled) Sound::alert();
     }
     state.clearMessages();
 }
